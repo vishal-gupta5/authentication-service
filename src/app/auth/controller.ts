@@ -4,7 +4,7 @@ import { db } from "../../db/index.js";
 import { usersTable } from "../../db/schema.js";
 import { eq } from "drizzle-orm";
 import { createHmac, randomBytes } from "node:crypto";
-import { createUserToken } from "./utils/token.js";
+import { createUserToken, type UserTokenPayload } from "./utils/token.js";
 
 class AuthenticationController {
   static async handleSignup(req: Request, res: Response) {
@@ -80,6 +80,22 @@ class AuthenticationController {
     return res.status(200).json({
       message: "User has beed logged in successfully!",
       data: { token },
+    });
+  }
+
+  static async getMe(req: Request, res: Response) {
+    // @ts-ignore
+    const { id } = req.user! as UserTokenPayload;
+
+    const [userResult] = await db
+      .select()
+      .from(usersTable)
+      .where(eq(usersTable.id, id));
+
+    return res.json({
+      firstName: userResult?.firstName,
+      lastName: userResult?.lastName,
+      email: userResult?.email,
     });
   }
 }
