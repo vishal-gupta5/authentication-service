@@ -9,3 +9,9 @@ authRouter.post(
   "/sign-up",
   AuthenticationController.handleSignup.bind(authenticationController),
 );
+
+authRouter.post(
+  "/sign-in",
+  AuthenticationController.handleSignin.bind(authenticationController),
+);
+ 

@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { signupPayloadModel } from "./model.js";
+import { signinPayloadModel, signupPayloadModel } from "./model.js";
 import { db } from "../../db/index.js";
 import { usersTable } from "../../db/schema.js";
 import { eq } from "drizzle-orm";
@@ -45,6 +45,42 @@ class AuthenticationController {
       message: "User has been created successfully",
       data: { id: result?.id },
     });
+  }
+
+  static async handleSignin(req: Request, res: Response) {
+    const validationResult = await signinPayloadModel.safeDecodeAsync(req.body);
+    if (validationResult.error)
+      return res.status(400).json({
+        message: "Body validation failed!",
+        error: validationResult.error.issues,
+      });
+
+    const { email, password } = validationResult.data;
+
+    const [userSelect] = await db
+      .select()
+      .from(usersTable)
+      .where(eq(usersTable.email, email));
+
+    if (!userSelect)
+      return res
+        .status(404)
+        .json({ message: `user with email ${email} doesn't exist` });
+
+    const salt = userSelect.salt!;
+    const hash = createHmac("sha256", salt).update(password).digest("hex");
+
+    if (userSelect.password !== hash)
+      return res.status(400).json({ message: `Invalid Credentinals` });
+
+    // Token: Banana hai
+
+    return res
+      .status(200)
+      .json({
+        message: "User has beed logged in successfully!",
+        data: { token: 1 },
+      });
   }
 }
 
